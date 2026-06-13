@@ -18,14 +18,26 @@ CREATE OR REPLACE PROCEDURE transfer_money(
 $$
 DECLARE
     v_to_account_id INT;
+    v_amount NUMERIC;
 BEGIN
     SELECT p_to_account_id INTO v_to_account_id
     FROM accounts
     WHERE account_id = p_to_account_id;
 
+    SELECT balance INTO v_amount
+    FROM accounts
+    WHERE account_id = p_from_account_id;
+
+    IF p_amount > v_amount THEN
+        ROLLBACK;
+        RAISE NOTICE 'Amount is too large';
+        RETURN;
+    END IF;
+
     IF v_to_account_id IS NULL THEN
         ROLLBACK;
-        RAISE EXCEPTION 'Account not found';
+        RAISE NOTICE 'Account not found';
+        RETURN;
     END IF;
 
     UPDATE accounts
